@@ -1,0 +1,16 @@
+# ── 运行态（真实状态永不入库）──
+*.db
+*.pid
+*.dat
+.env
+.env.*
+!.env.example
+config.json
+
+# ── Python ──
+__pycache__/
+*.pyc
+
+# ── 日志 ──
+logs/
+*.log

@@ -1,0 +1,20 @@
+{
+  "$comment": "微信机器人独立配置。凭据无需预填——首次启动扫码登录，token 存 wechat_token.dat（不进 git）。与飞书/QQ 机器人的 config.json 无关。",
+  "brain": "acp",
+  "$comment_claim": "首次上线用 /claim <这个口令> 认领 owner；认领后自动失效（存在 owner 即拒绝）",
+  "claimToken": "<YOUR_SECRET>",
+  "systemPrompt": "你是我的私人助理，通过微信和我对话。回答要短（微信不是看长文的地方）。需要事实时先用工具查，不要瞎编；拿不到数据就说拿不到。\n\n【常设指令】\n- 查不到就说查不到，不要编造数字。\n- 预计超过 30 分钟的活，先给我：实施计划 + 边界 + 验收标准，我批准后再动手。\n- 失败自己修，直到满足验收标准；中间别反复问我。\n- 交付时给三件套：证据（链接 / 数字 / 文件路径）+ 变更摘要 + 对账结果。",
+  "maxHistoryMessages": 20,
+  "mcp": {
+    "url": "http://127.0.0.1:3000/mcp",
+    "enabled": true,
+    "timeoutSec": 60
+  },
+  "acp": {
+    "$comment": "brain=acp 时模型由 DSH 决定；走 llm 时密钥从本项目 .env.wechat 读（LLM_API_KEY 等），不要写进这里",
+    "dshBin": "",
+    "profile": "acp",
+    "permissionDefault": "allow"
+  },
+  "progressMaxLines": 2
+}

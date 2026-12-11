@@ -11,6 +11,10 @@ lark-oapi==1.7.5        # 飞书官方 SDK（含长连接 WebSocket 客户端）
 # ── QQ 通道 ──
 websockets>=12         # QQ 官方 Bot API v2 WebSocket 长连接
 
+# ── 微信通道 ──
+openilink-sdk-python>=0.1.1   # 腾讯 iLink Bot API（个人号，扫码登录）
+qrcode>=7.0                   # 终端打印登录二维码
+
 # ── 大脑（ACP / OpenAI 兼容协议）──
 openai>=1.40            # LLM 调用（MiniMax / DeepSeek 等 OpenAI 兼容端点）
 

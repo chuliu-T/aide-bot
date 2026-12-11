@@ -1,0 +1,19 @@
+# 多通道聊天机器人（飞书 + QQ）—— 运行依赖
+# 安装：pip install -r requirements.txt
+
+# ── 共用核心（botcore）──
+httpx>=0.27            # HTTP 客户端（MCP 网关调用）
+PyYAML>=6              # rbac.yaml 权限策略
+
+# ── 飞书通道 ──
+lark-oapi==1.7.5        # 飞书官方 SDK（含长连接 WebSocket 客户端）
+
+# ── QQ 通道 ──
+websockets>=12         # QQ 官方 Bot API v2 WebSocket 长连接
+
+# ── 大脑（ACP / OpenAI 兼容协议）──
+openai>=1.40            # LLM 调用（MiniMax / DeepSeek 等 OpenAI 兼容端点）
+
+# ── 附件解析 ──
+pypdf>=4.0              # PDF 文本抽取
+ocrmac>=0.1.5 ; sys_platform == "darwin"   # 图片 OCR（macOS 自带 Vision框架；非 macOS 可跳过）

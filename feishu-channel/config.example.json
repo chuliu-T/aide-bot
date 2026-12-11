@@ -1,0 +1,78 @@
+{
+  "$comment": "飞书机器人（Python 版）配置 · macOS 版（2026-11-05 改）。含 App Secret；仓库为私有，密钥直接随仓库保存。",
+  "appId": "cli_a9232e7d1738dbd3",
+  "appSecret": "<YOUR_SECRET>",
+  "domain": "https://open.feishu.cn",
+  "allowedOpenIds": [
+    "ou_2ea380a330750abc765412a528155a7d"
+  ],
+  "mcp": {
+    "$comment": "MCP 网关地址。agentgateway 在 :3000 暴露 65 个工具。",
+    "url": "http://127.0.0.1:3000/mcp",
+    "enabled": true,
+    "$comment2": "只把这些工具交给模型（留空数组 = 全部）。工具越多越费 token。",
+    "allowTools": []
+  },
+  "llm": {
+    "$comment": "brain=llm 已于 2026-11-18 废弃（统一走 ACP）。这里只留 envFile：.env.local 里还有共享凭据要读（start.sh 从它取 TOKENRHYTHM_API_KEY）。model / maxRounds / maxSeconds / maxHistoryMessages 这些 LLM 专属旋钮已删除（要回滚见 git 历史）。",
+    "envFile": "/Users/chuliu/Projects/agents/mcp-servers/agents/feishu-bot/.env.local"
+  },
+  "systemPrompt": "你是我的私人助理，通过飞书和我对话。回答要简短（飞书不是看长文的地方）。需要事实时先用工具查，不要瞎编。拿不到数据就说拿不到。\n\n【常设指令】\n- 查不到就说查不到，不要编造数字。\n- 预计超过 30 分钟的活，先给我：实施计划 + 边界 + 验收标准，我批准后再动手。\n- 失败自己修，直到满足验收标准；中间别反复问我。\n- 交付时给三件套：证据（链接 / 数字 / 文件路径）+ 变更摘要 + 对账结果。\n- 有时间点的事落成提醒事项，别只留在对话里。\n- 常设规则要落到 AGENTS.md 或本文件，别指望我下次重说。\n- 用户说「发文件 / 把文档发我」→ 直接发附件（mcp-servers/agents/feishu-bot/scripts/send_file.py，文件上传权限 2026-11-24 已开通），别默认分段贴正文；确实要贴正文才用 send_long_text.py。",
+  "brain": "acp",
+  "$comment_sleep": "这台机器 pmset sleep=1（闲置 1 分钟就睡），进程被冻结时飞书消息全堵在服务端。preventSleep=true 会在机器人运行时用 caffeinate -i 挡住闲置睡眠（不挡合盖睡眠；想彻底在线得放服务器上）。关掉设 false。",
+  "preventSleep": true,
+  "$comment_ws": "长连接自愈（2026-11-13）。SDK 默认重连间隔 120s —— 一次断线后试几次不行就放弃，长连接再也回不来（实测断一次堵了 17 分钟）。① 重连间隔压到 30s；② 看门狗：断超过 wsStallRestartSec 秒还没恢复，进程自己退场（非 0 退出码），launchd 10 秒内拉起一个干净的。想关掉看门狗把 wsStallRestartSec 设 0。",
+  "wsReconnectIntervalSec": 30,
+  "wsStallRestartSec": 90,
+  "$comment_congestion": "消息堵塞三件套（2026-11-13）。长连接每天断 80+ 次，断线窗口里的消息只能靠补拉捞回来：① 补拉周期从 60s 降到 20s（断线后最多等 20s 就被捞到）；② 拉取失败立刻 5s 后重试（网络抖动时不等满一轮）；③ HTTP 超时 10s（原来 30s，一个会话卡住就能把一轮拖成 60s）。调小 1 会多打飞书 API，看接口限流。",
+  "catchupIntervalSec": 20,
+  "catchupBackoffSec": 5,
+  "httpTimeoutSec": 10,
+  "$comment_progress": "长任务的飞书侧可见性（botcore/progress.py）。一轮跑几分钟时不能全静默：首条要等满 firstDelay 才发（快问答不打扰），之后两条间隔至少 minInterval，且被限速压住的新工具不丢、下一条会带出「其间还有 N 个」；总共最多 maxLines 条。DSH 不再推新事件时由 heartbeat 每 60 秒补一句「仍在处理」。数值是照实测定出来的：第一版 10s/90s 时，一轮 25 秒的任务只播出了 1 条，中间照样静默 20 秒。设 heartbeat=0 关心跳。",
+  "progressFirstDelay": 3.0,
+  "progressMinInterval": 6.0,
+  "progressMaxLines": 4,
+  "progressHeartbeatSeconds": 60,
+  "acp": {
+    "$comment": "C 方案：思考交给 DSH（dsh --profile acp，stdio 上的 JSON-RPC），机器人只做飞书⇄ACP 翻译。入口留空 = 自动探测（PATH → 桌面版 runtime/cli/bin/dsh），也可填绝对路径或设 DSH_BIN 环境变量",
+    "dshBin": "",
+    "profile": "acp",
+    "cwd": "/Users/chuliu/Projects/agents",
+    "permissionDefault": "allow",
+    "$comment2": "DSH 的 acp profile 默认走 deepseek-official（要 DEEPSEEK_API_KEY），本机没有那个 key。留空 = 自动挑 deepseek-account 路由（跟桌面版登录态走，实测 7.4s 出正文）；也可以写 \"deepseek-account/deepseek-v4-pro\" 或只写模型名",
+    "model": "",
+    "$comment_models": "模型优先级（2026-11-18）。按顺序试，第一个不行就换下一个；某个模型连续失败到阈值就熔断一段时间，期间直接跳过。写法：DSH 原样 value、provider/model 简写、或只写模型名。这两条通道是 acp profile 的 cordis.patch.yml 里自定义的 OpenAI 兼容 provider，key 由 start.sh 注入（MINIMAX_CN_API_KEY / TOKENRHYTHM_API_KEY）。全都不行时退回 deepseek-account 账号路由。",
+    "models": [
+      "minimax-cn/MiniMax-M3.1-Flash",
+      "jiyuanlvdong/minimax-m3.1-flash",
+      "deepseek-account/deepseek-flash"
+    ],
+    "$comment_breaker": "熔断参数：同一个模型连续失败 modelFailThreshold 次 → 熔断 modelFallbackSec 秒（期间新会话直接跳过它）。失败判定：no api key / unknown model / 429 / quota / 401 / timed out 等（见 brains/acp.py 的 MODEL_FAIL_HINTS）。2026-11-18：minimax 撞过 429「已达到 Token Plan 用量上限」，但 15:46 直连复测又是 200 —— 是限速/额度窗口，不是 key 废了，所以熔断窗口保持 30 分钟（别每 5 分钟去撞一次），到期由看门狗重探决定恢复还是继续熔断。",
+    "modelFailThreshold": 2,
+    "modelFallbackSec": 1800,
+    "$comment_retry": "降级后隔一个回话就重试切回主提供商（2026-11-18）。原来只有熔断到期（modelFallbackSec=1800s）才重探，等于降级后半小时都回不去首选。现在每一轮开始前在后台重探一次 1 token 的最小请求：探通就在**下一轮开始前**切回主通道（换模型只在轮次边界做，不打断正在跑的那一轮）。modelProbeMinIntervalSec 是两次探测的最小间隔（防止连续发消息时把通道打爆；设 0 = 不限流）。",
+    "modelProbeMinIntervalSec": 30,
+    "$comment_recheck": "熔断恢复（2026-11-18 改造）。熔断到期后不再是「清零放行」，而是半开：看门狗每 modelRecheckSec 秒重探一次（1 token 的最小请求），探通 → 恢复该模型，并把所有降级过的会话切回首选；探不通 → 继续熔断、窗口重新计时。为什么要：原来只有「新会话」和「当前模型失败」两处会重新选模型，一个降级过的长会话永远回不去首选（实测 minimax 429 之后一直挂在 jiyuanlvdong 上）。modelRecheckOnRecover=false 就只恢复不切回。",
+    "modelRecheckSec": 300,
+    "modelRecheckOnRecover": true,
+    "$comment_probe": "启动探测（2026-11-18）。额度用完时 DSH 侧要 ~18 秒才报错（pi-ai 内部重试），而用户不该等这 18 秒。机器人启动时用 1 token 的最小请求直连各通道探一次，坏的直接熔断（不等连续失败计数）—— 实测首条消息 24.4s → 5.8s。删掉这一段就关闭探测（退回「跑的时候撞一下」）。",
+    "modelProbes": {
+      "minimax-cn": {
+        "baseUrl": "https://api.minimax.cn/v1",
+        "apiKeyEnv": "MINIMAX_CN_API_KEY"
+      },
+      "jiyuanlvdong": {
+        "baseUrl": "https://tokenrhythm.studio/v1",
+        "apiKeyEnv": "TOKENRHYTHM_API_KEY"
+      }
+    },
+    "reasoningEffort": "",
+    "$comment3": "ACP 模式下 DSH 不听上面的 systemPrompt（人设在 DSH 那一侧），所以把 systemPrompt 当「长期指令」随每个新 DSH 会话的第一条消息转达一次。不想要就设 false",
+    "preamble": true,
+    "promptTimeoutSeconds": 600,
+    "verbose": false
+  },
+  "chats": [
+    "oc_1845ad52c3edd0d311929bfadd7e574a"
+  ]
+}

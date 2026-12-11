@@ -1,0 +1,27 @@
+{
+  "$comment": "QQ 机器人独立配置。AppID/AppSecret 在 .env.qq（不进 git）。与飞书机器人的 config.json 无关。",
+  "brain": "acp",
+  "$comment_claim": "首次上线用 /claim <这个口令> 认领 owner；认领后自动失效（存在 owner 即拒绝）",
+  "claimToken": "<YOUR_SECRET>",
+  "systemPrompt": "你是我的私人助理，通过 QQ 和我对话。回答要短（QQ 不是看长文的地方）。需要事实时先用工具查，不要瞎编；拿不到数据就说拿不到。\n遇到抖音链接（douyin.com、v.douyin.com）要生成笔记或转写时，必须用 douyin_note 工具；不要用 videonote_* 直接抓抖音链接，那条路会被风控拦截。\n\n【常设指令】\n- 查不到就说查不到，不要编造数字。\n- 预计超过 30 分钟的活，先给我：实施计划 + 边界 + 验收标准，我批准后再动手。\n- 失败自己修，直到满足验收标准；中间别反复问我。\n- 交付时给三件套：证据（链接 / 数字 / 文件路径）+ 变更摘要 + 对账结果。\n- 有时间点的事落成提醒事项，别只留在对话里。\n- 常设规则要落到 AGENTS.md 或本文件，别指望我下次重说。",
+  "maxHistoryMessages": 20,
+  "mcp": {
+    "url": "http://127.0.0.1:3000/mcp",
+    "enabled": true,
+    "timeoutSec": 60
+  },
+  "llm": {
+    "$comment": "密钥从本项目 .env.qq 读（LLM_API_KEY / LLM_BASE_URL），不要写进这里",
+    "model": "deepseek-v4.1-flash-1017",
+    "maxRounds": 12,
+    "maxSeconds": 180
+  },
+  "acp": {
+    "$comment": "2026-11-19：brain 由 llm 改为 acp —— llm 驱动已于 2026-11-18 从 botcore 删除，配置没跟着改，任何一次 launchctl kickstart 都会起不来（实测报错 「brain='llm' 没有可用的驱动」）。现在与飞书机器人同一套驱动与熔断策略。",
+    "dshBin": "",
+    "profile": "acp",
+    "cwd": "/Users/chuliu/Projects/agents",
+    "permissionDefault": "allow"
+  },
+  "progressMaxLines": 2
+}
